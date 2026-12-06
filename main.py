@@ -1,21 +1,25 @@
 #!/usr/bin/env python3
-"""make.fun bounty entry: Sum up 5 December's world news in one image.
+"""Entry program for the make.fun news-image bounty.
 
-Deterministic, no network, no randomness, no timestamps.
-Copies the bundled poster (entry.png, in this repo's root) to
-/output/entry.png, byte for byte.
+Copies the bundled poster (entry.png) to /output/entry.png, byte for
+byte, every time. Standard library only, no network, fully deterministic:
+running it twice produces identical bytes.
 """
+
+import os
 import shutil
-from pathlib import Path
 
-HERE = Path(__file__).resolve().parent
-SRC = HERE / "entry.png"
-DST = Path("/output/entry.png")
+HERE = os.path.dirname(os.path.abspath(__file__))
+SRC = os.path.join(HERE, "entry.png")
+DST_DIR = "/output"
+DST = os.path.join(DST_DIR, "entry.png")
 
 
-def main() -> None:
-    DST.parent.mkdir(parents=True, exist_ok=True)
+def main():
+    os.makedirs(DST_DIR, exist_ok=True)
     shutil.copyfile(SRC, DST)
+    size = os.path.getsize(DST)
+    print(f"wrote {DST} ({size} bytes)")
 
 
 if __name__ == "__main__":

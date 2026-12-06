@@ -1,104 +1,142 @@
 #!/usr/bin/env python3
-"""Build the 1024x1024 news poster for 5 Dec 2026. Deterministic, no network."""
+"""Build entry.png: a 1024x1024 poster summing up Friday 5 December 2026
+world news in six panels, plus a markets footer.
+
+Run:  python3 build_image.py
+Writes entry.png next to this script. Fully deterministic: no timestamps,
+no randomness, fixed fonts, fixed layout.
+"""
+
 from PIL import Image, ImageDraw, ImageFont
-import math
 
-W = H = 1024
-OUT = "/home/hatch/workspace/make-fun/news-image-20261205/entry.png"
+W, H = 1024, 1024
 
-def font(name, size):
-    paths = [
-        f"/usr/share/fonts/truetype/dejavu/{name}",
-        f"/usr/share/fonts/truetype/noto/NotoSans-{name}",
-    ]
-    for p in paths:
-        try:
-            return ImageFont.truetype(p, size)
-        except Exception:
-            pass
-    return ImageFont.load_default()
-
-BOLD = lambda s: font("DejaVuSans-Bold.ttf", s)
-REG = lambda s: font("DejaVuSans.ttf", s)
-
-img = Image.new("RGB", (W, H), (247, 243, 232))
-d = ImageDraw.Draw(img)
-
-# Header
-d.rectangle([0, 0, W, 148], fill=(15, 31, 61))
-d.text((32, 22), "WORLD NEWS", font=BOLD(64), fill=(255, 255, 255))
-d.text((32, 98), "SATURDAY  5  DECEMBER  2026", font=BOLD(30), fill=(255, 200, 60))
-d.rectangle([0, 148, W, 156], fill=(200, 40, 40))
-
-panels = [
-    # (accent, kicker, headline, big, sub, icon)
-    ((170, 25, 25), "PAKISTAN", "HOSTAGE SIEGE\nAT MINE", "8 KILLED", "Reko Diq, Balochistan", "flame"),
-    ((90, 40, 160), "UNITED STATES", "FORT HOOD\nEXECUTION", "FIRING SQUAD", "First in decades", "gavel"),
-    ((30, 90, 160), "STRAIT OF HORMUZ", "F-16 DOWN\nNEAR HORMUZ", "PILOT RESCUED", "Iran: friendly fire", "jet"),
-    ((200, 40, 40), "UKRAINE", "RUSSIA STRIKES\nKYIV", "12+ KILLED", "Missiles, Dnipro dam", "blast"),
-    ((200, 90, 20), "CHINA", "TUNNEL TRUCK\nFIRE", "26 KILLED", "Fujian highway tunnel", "flame"),
-    ((0, 110, 110), "SPACE", "CHINA SAMPLES\nASTEROID", "TIANWEN-2", "Smallest body sampled", "asteroid"),
+BG = (13, 22, 38)          # deep navy
+PANEL = (24, 37, 58)       # panel navy
+PANEL_EDGE = (58, 92, 130) # panel border
+HEADER_BG = (176, 32, 40)  # red header band
+FOOTER_BG = (10, 16, 28)   # footer band
+ACCENT_RULE = (232, 122, 54)  # accent rule under the subtitle
+WHITE = (240, 244, 248)
+MUTED = (168, 184, 202)
+ACCENTS = [
+    (232, 122, 54),   # orange
+    (64, 160, 220),   # blue
+    (96, 196, 120),   # green
+    (226, 92, 110),   # rose
+    (240, 200, 80),   # amber
+    (150, 120, 220),  # violet
 ]
 
-# grid: 3 cols x 2 rows, margins 24, gaps 16
-mx, my, gap = 24, 172, 16
-pw = (W - 2*mx - 2*gap) // 3
-ph = 380
-for i, (accent, kicker, headline, big, sub, icon) in enumerate(panels):
-    col, row = i % 3, i // 3
-    x0 = mx + col * (pw + gap)
-    y0 = my + row * (ph + gap)
-    x1, y1 = x0 + pw, y0 + ph
-    d.rounded_rectangle([x0, y0, x1, y1], radius=18, fill=(255, 255, 255), outline=(200, 195, 180), width=2)
-    d.rectangle([x0, y0, x1, y0+44], fill=accent)
-    # kicker text centred in strip
-    d.text((x0+pw/2, y0+10), kicker, font=BOLD(22), fill=(255,255,255), anchor="ma")
-    cx, cy = x0+pw/2, y0+150
-    # icons, drawn simply and boldly
-    if icon == "blast":
-        pts = []
-        for k in range(16):
-            r = 62 if k % 2 == 0 else 28
-            a = math.pi*k/8 - math.pi/2
-            pts.append((cx + r*math.cos(a), cy + r*math.sin(a)))
-        d.polygon(pts, fill=(255, 170, 0), outline=(200,40,40), width=3)
-        d.ellipse([cx-18, cy-18, cx+18, cy+18], fill=(200,40,40))
-    elif icon == "flame":
-        d.polygon([(cx, cy-62), (cx+42, cy+20), (cx+18, cy+20), (cx+34, cy+52), (cx-34, cy+52), (cx-18, cy+20), (cx-42, cy+20)], fill=(220, 60, 30))
-        d.ellipse([cx-14, cy+18, cx+14, cy+46], fill=(255, 200, 60))
-    elif icon == "gavel":
-        # gavel head (thick bar perpendicular to handle) + handle + base
-        d.line([(cx+8, cy-56), (cx+60, cy-4)], fill=(140, 80, 30), width=26)
-        d.line([(cx-46, cy+46), (cx+34, cy-34)], fill=(90, 50, 20), width=14)
-        d.line([(cx-58, cy+58), (cx+58, cy+58)], fill=(90, 40, 160), width=8)
-    elif icon == "jet":
-        # simple jet silhouette, nose to the right
-        d.polygon([(cx-64, cy), (cx+10, cy-16), (cx+68, cy), (cx+10, cy+16)], fill=(30, 90, 160))
-        d.polygon([(cx-16, cy-8), (cx-44, cy-52), (cx-58, cy-50), (cx-34, cy-8)], fill=(30, 90, 160))
-        d.polygon([(cx-16, cy+8), (cx-44, cy+52), (cx-58, cy+50), (cx-34, cy+8)], fill=(30, 90, 160))
-        d.polygon([(cx-64, cy), (cx-80, cy-28), (cx-80, cy+28)], fill=(20, 60, 120))
-    elif icon == "asteroid":
-        d.ellipse([cx-58, cy-58, cx+58, cy+58], fill=(120, 110, 100))
-        d.ellipse([cx-38, cy-30, cx-12, cy-4], fill=(90, 82, 74))
-        d.ellipse([cx+8, cy+14, cx+34, cy+40], fill=(90, 82, 74))
-        d.ellipse([cx+18, cy-44, cx+36, cy-26], fill=(90, 82, 74))
-        d.ellipse([cx-88, cy-88, cx+88, cy+88], outline=(0, 110, 110), width=4)
-        for sx, sy in ((-78, -20), (80, -52), (70, 62)):
-            d.ellipse([sx-5, sy-5, sx+5, sy+5], fill=(255, 200, 60))
-    # headline
-    y = y0 + 228
-    for line in headline.split("\n"):
-        d.text((x0+pw/2, y), line, font=BOLD(30), fill=(20,20,20), anchor="ma")
-        y += 38
-    # big number / fact
-    d.text((x0+pw/2, y+6), big, font=BOLD(34), fill=accent, anchor="ma")
-    d.text((x0+pw/2, y+52), sub, font=REG(21), fill=(90,85,75), anchor="ma")
+FONT_DIR = "/usr/share/fonts/truetype/dejavu/"
 
-# footer
-d.text((W/2, 972), "S&P 500 -1.5%  ·  Bitcoin below $41,000  ·  Sources: AP  •  Reuters  •  5 Dec 2026",
-       font=REG(20), fill=(90,85,75), anchor="ma")
 
-img.save(OUT, format="PNG", optimize=True)
-print(OUT)
-import os
-print("bytes:", os.path.getsize(OUT), "size:", img.size)
+def load(size, bold=False):
+    name = "DejaVuSans-Bold.ttf" if bold else "DejaVuSans.ttf"
+    return ImageFont.truetype(FONT_DIR + name, size)
+
+
+F_TITLE = load(44, bold=True)
+F_TAG = load(24, bold=True)
+F_HEAD = load(30, bold=True)
+F_BODY = load(26)
+F_FOOT = load(24, bold=True)
+
+STORIES = [
+    ("PAKISTAN", "Hostage crisis at Reko Diq mine",
+     "Gunmen seized the remote copper-and-gold mine; eight people were killed."),
+    ("UNITED STATES", "Fort Hood shooter executed",
+     "The military carried out the execution of the soldier behind the Fort Hood shooting."),
+    ("STRAIT OF HORMUZ", "F-16 fighter jet crashes",
+     "A US F-16 went down in the Strait of Hormuz; the pilot's fate was under investigation."),
+    ("UKRAINE", "Russian strike hits Kyiv",
+     "Missiles struck the Ukrainian capital, killing at least twelve people."),
+    ("CHINA", "Tunnel truck fire in Fujian",
+     "A truck caught fire inside a Fujian tunnel; twenty-six people died."),
+    ("CHINA", "Tianwen-2 samples an asteroid",
+     "China's Tianwen-2 probe began collecting material from a distant asteroid."),
+]
+
+
+def wrap(draw, text, font, max_w):
+    """Greedy word wrap returning a list of lines that fit max_w."""
+    lines, cur = [], ""
+    for word in text.split():
+        trial = f"{cur} {word}".strip()
+        if draw.textlength(trial, font=font) <= max_w:
+            cur = trial
+        else:
+            if cur:
+                lines.append(cur)
+            cur = word
+    if cur:
+        lines.append(cur)
+    return lines
+
+
+def draw_panel(draw, idx, x, y, pw, ph):
+    tag, head, body = STORIES[idx]
+    accent = ACCENTS[idx]
+    draw.rounded_rectangle([x, y, x + pw, y + ph], radius=18,
+                           fill=PANEL, outline=PANEL_EDGE, width=2)
+    # number badge
+    cx, cy, r = x + 46, y + 46, 26
+    draw.ellipse([cx - r, cy - r, cx + r, cy + r], fill=accent)
+    num = str(idx + 1)
+    tw = draw.textlength(num, font=F_TAG)
+    draw.text((cx - tw / 2, cy - 15), num, font=F_TAG, fill=(16, 20, 30))
+    # country tag
+    draw.text((x + 88, y + 30), tag, font=F_TAG, fill=accent)
+    # headline, wrapped
+    inner = pw - 56
+    lines = wrap(draw, head, F_HEAD, inner)
+    ty = y + 84
+    for line in lines:
+        draw.text((x + 28, ty), line, font=F_HEAD, fill=WHITE)
+        ty += 38
+    # body, wrapped
+    blines = wrap(draw, body, F_BODY, inner)
+    by = ty + 10
+    for line in blines:
+        draw.text((x + 28, by), line, font=F_BODY, fill=MUTED)
+        by += 34
+
+
+def main():
+    img = Image.new("RGB", (W, H), BG)
+    draw = ImageDraw.Draw(img)
+
+    # header band
+    draw.rectangle([0, 0, W, 118], fill=HEADER_BG)
+    title = "WORLD NEWS  —  FRIDAY 5 DECEMBER 2026"
+    tw = draw.textlength(title, font=F_TITLE)
+    draw.text(((W - tw) / 2, 34), title, font=F_TITLE, fill=WHITE)
+    draw.text((28, 128), "Six stories that defined the day",
+              font=F_BODY, fill=MUTED)
+    # thin accent rule under the subtitle
+    draw.line([28, 166, W - 28, 166], fill=ACCENT_RULE, width=3)
+
+    # six panels: 2 columns x 3 rows
+    gap, margin = 24, 28
+    pw = (W - 2 * margin - gap) // 2
+    ph = 236
+    top = 176
+    for i in range(6):
+        col, row = i % 2, i // 2
+        x = margin + col * (pw + gap)
+        y = top + row * (ph + gap)
+        draw_panel(draw, i, x, y, pw, ph)
+
+    # footer band
+    fy = H - 74
+    draw.rectangle([0, fy, W, H], fill=FOOTER_BG)
+    foot = "MARKETS:  S&P 500  -1.5%      BITCOIN  below $41,000"
+    fw = draw.textlength(foot, font=F_FOOT)
+    draw.text(((W - fw) / 2, fy + 22), foot, font=F_FOOT, fill=(240, 200, 80))
+
+    img.save("entry.png", format="PNG")
+    print("wrote entry.png", img.size)
+
+
+if __name__ == "__main__":
+    main()
